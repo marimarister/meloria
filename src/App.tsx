@@ -31,6 +31,7 @@ import Catalog from "./pages/Catalog";
 import Contact from "./pages/Contact";
 import Marketplace from "./pages/Marketplace";
 import Cart from "./pages/Cart";
+import OAuthConsent from "./pages/OAuthConsent";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +57,7 @@ const App = () => (
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
           <Route path="/meloria-admin" element={<MeloriaDashboard />}>
             <Route path="questionnaires" element={<Questionnaires />} />
             <Route path="questionnaires/:type" element={<EditQuestionnaire />} />
