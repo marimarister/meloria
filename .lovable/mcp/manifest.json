@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://mjycqdtvrymajcgbtgfu.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "burnout-watch",
+      "version": "0.1.0",
+      "title": "Burnout Watch"
+    },
+    "tools": [
+      {
+        "name": "get_my_profile",
+        "title": "Get my profile",
+        "description": "Get the signed-in user's Meloria profile (name, email, preferred language).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_my_test_results",
+        "title": "List my assessment results",
+        "description": "List the signed-in user's completed assessment results (burnout, channel perception, work preferences) with their scores, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "test_type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Optional filter, e.g. 'burnout', 'perception' or 'preference'."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Max results to return (default 10)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_practices",
+        "title": "List wellness practices",
+        "description": "Browse the Meloria catalog of wellness practices, optionally filtered by format, intensity or a text search on the title.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Text to match against the practice title."
+            },
+            "format": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Filter by practice format."
+            },
+            "intensity": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Filter by practice intensity."
+            },
+            "featured_only": {
+              "type": "boolean",
+              "description": "Only return featured practices."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Max practices to return (default 20)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_my_events",
+        "title": "List my wellness events",
+        "description": "List wellness events the signed-in user has been invited to, including the invitation status, soonest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
