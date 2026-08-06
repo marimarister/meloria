@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import NavBar from "@/components/NavBar";
 import { LogIn, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +18,7 @@ const loginSchema = z.object({
 
 const Login = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
@@ -25,28 +26,38 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Only same-origin relative paths are accepted as a post-login destination.
+  const rawNext = searchParams.get("next");
+  const nextPath = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
+
+  const redirectAfterAuth = async (userId: string) => {
+    if (nextPath) {
+      window.location.href = nextPath;
+      return;
+    }
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .single();
+
+    navigate(roleData?.role === "hr" ? "/company" : "/employee");
+  };
+
   useEffect(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session && session.user?.email_confirmed_at) {
-        const { data: roleData } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .single();
-        
-        if (roleData?.role === "hr") {
-          navigate("/company");
-        } else {
-          navigate("/employee");
-        }
+        await redirectAfterAuth(session.user.id);
       } else if (session && !session.user?.email_confirmed_at) {
         await supabase.auth.signOut();
       }
     };
     
     checkSession();
-  }, [navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigate, nextPath]);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,17 +98,8 @@ const Login = () => {
         description: t('common.success'),
       });
 
-      const { data: roleData } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', data.user.id)
-        .single();
-      
-      if (roleData?.role === "hr") {
-        navigate("/company");
-      } else {
-        navigate("/employee");
-      }
+      await redirectAfterAuth(data.user.id);
+
     } catch (error: any) {
       toast({
         title: t('common.error'),
