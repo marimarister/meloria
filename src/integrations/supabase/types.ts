@@ -506,6 +506,10 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      get_group_member_user_ids: {
+        Args: { _user_id: string }
+        Returns: string[]
+      }
       get_user_email: { Args: { _user_id: string }; Returns: string }
       get_user_group_ids: { Args: { _user_id: string }; Returns: string[] }
       get_user_last_sign_in: { Args: { _user_id: string }; Returns: string }
