@@ -69,6 +69,44 @@ function validateInput(email: string, name: string, confirmationUrl: string): st
   return null;
 }
 
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Only allow sending to an address that belongs to a brand-new, still
+// unconfirmed account (i.e. a sign-up that just happened).
+const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
+
+async function isPendingSignup(email: string): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/auth/v1/admin/users?per_page=50&filter=${encodeURIComponent(email)}`,
+      {
+        headers: {
+          apikey: SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+        },
+      },
+    );
+    if (!res.ok) {
+      console.error("Admin user lookup failed with status", res.status);
+      return false;
+    }
+    const data = await res.json();
+    const users: any[] = data?.users ?? [];
+    const user = users.find(
+      (u) => typeof u?.email === "string" && u.email.toLowerCase() === email,
+    );
+    if (!user) return false;
+    if (user.email_confirmed_at) return false;
+    const createdAt = Date.parse(user.created_at ?? "");
+    if (!Number.isFinite(createdAt)) return false;
+    return Date.now() - createdAt <= SIGNUP_WINDOW_MS;
+  } catch (err) {
+    console.error("Admin user lookup error", err);
+    return false;
+  }
+}
+
 const handler = async (req: Request): Promise<Response> => {
   console.log("send-confirmation-email function called");
   
@@ -96,7 +134,21 @@ const handler = async (req: Request): Promise<Response> => {
 
     const sanitizedEmail = email.trim().toLowerCase();
     const sanitizedName = name.trim();
-    
+
+    // Authorization: the caller may only trigger this for an account that was
+    // just created and is still awaiting email confirmation. This prevents
+    // anonymous abuse (sending branded mail to arbitrary inboxes / admin spam).
+    if (!(await isPendingSignup(sanitizedEmail))) {
+      console.warn("Rejected confirmation email request: no pending signup");
+      return new Response(
+        JSON.stringify({ success: false, error: "Request not allowed" }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
+    }
+
     console.log("Sending confirmation email to:", sanitizedEmail);
 
     const emailHtml = `
