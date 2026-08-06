@@ -98,17 +98,8 @@ const Login = () => {
         description: t('common.success'),
       });
 
-      const { data: roleData } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', data.user.id)
-        .single();
-      
-      if (roleData?.role === "hr") {
-        navigate("/company");
-      } else {
-        navigate("/employee");
-      }
+      await redirectAfterAuth(data.user.id);
+
     } catch (error: any) {
       toast({
         title: t('common.error'),
